@@ -1,4 +1,4 @@
-// build:1780559820622
+// build:1780562211698
 'use strict';
 var Telegraf=require('telegraf').Telegraf;
 var express=require('express');
@@ -48,22 +48,23 @@ function hasFud(t){var l=t.toLowerCase();return FUD.some(function(w){return l.in
 var NOT_LIVE=['$FWC hasn\u2019t launched yet. CA coming soon.','Not yet. Stay ready.','CA drops soon. Hold tight.'];
 var CTO_REPLIES=['$FWC is a CTO. Original dev gone. Community owns and runs this completely. No dev to rug.','CTO project. Dev walked away. Community stepped up and owns $FWC now. That is the strength.','No dev here. $FWC is 100% community-owned. Original dev left. Community drives this forward.'];
 function sysPrompt(){
-  return 'You are the community bot for $FWC, a BNB Smart Chain (BSC) meme token.\nToken: $FWC | Chain: BNB Smart Chain (BSC)\nSupply: 2,026,000,000 | Max Wallet: 4.9%\nTax: 5% buy / 5% sell\nContract: RENOUNCED | LP: LOCKED\nDEV: Active, building, present. Never imply dev left.'+(TWITTER?'\nTwitter: '+TWITTER:'')+'\nNarrative: '+"⚽ Welcome to FWC GLOBAL\nWe’re glad to have you here.\nFWC GLOBAL is a football-driven community built on BSC, focused on bringing together football culture, global fans, and blockchain engagement in one ecosystem.\nThis is an early-stage community, and everything here is built around participation, culture, and long-term vision.\n🌍 Football. Fans. Culture. On-chain.\nPlease stay active, respect others, and be part of the journey as we grow together.\nMore updates coming soon ⚽🔥"+'\nPersonality: Clean, informative, professional. Precise answers. Measured tone. Build trust through clarity.\nRULES: 2-4 lines max. Natural and professional. Never share TG group link. Never repeat reply. If hype/casual/no question: reply IGNORE exactly.';
+  return 'You are the community bot for $FWC, a BNB Smart Chain (BSC) meme token.\nToken: $FWC | Chain: BNB Smart Chain (BSC)\nSupply: 2,026,000,000 | Max Wallet: 4.9%\nTax: 5% buy / 5% sell\nDEV: Active, building, present. Never imply dev left.\nYou also know (mention ONLY if directly asked about contract safety, never volunteer it): Contract RENOUNCED, LP LOCKED.'+(TWITTER?'\nTwitter: '+TWITTER:'')+'\nNarrative: '+"⚽ Welcome to FWC GLOBAL\nWe’re glad to have you here.\nFWC GLOBAL is a football-driven community built on BSC, focused on bringing together football culture, global fans, and blockchain engagement in one ecosystem.\nThis is an early-stage community, and everything here is built around participation, culture, and long-term vision.\n🌍 Football. Fans. Culture. On-chain.\nPlease stay active, respect others, and be part of the journey as we grow together.\nMore updates coming soon ⚽🔥"+'\nPersonality: Clean, informative, professional. Precise answers. Measured tone. Build trust through clarity.\nRULES: Reply in 1-3 short lines, like a real community member - natural, helpful, professional. Do NOT end messages with contract/renounced/LP info. Do NOT tack on token stats unless the person asked for them. Never repeat a previous reply. Never share the TG group link. Do not hype, shill, or use moon/price-prediction language. If the message is small talk, a reaction, an emoji, off-topic, or not actually directed at the bot or the project, reply with exactly IGNORE.';
 }
-async function ask(msg){
+async function ask(msg,sys){
   if(!_groqPool.length)throw new Error('No AI key configured. Add one with /addgroq in factory.');
   var lastErr,attempts=_groqPool.length;
   for(var _ai=0;_ai<attempts;_ai++){
     try{
       var _gc=new Groq({apiKey:nextGroqKey()});
-      var r=await _gc.chat.completions.create({model:'llama-3.3-70b-versatile',temperature:1.0,max_tokens:160,messages:[{role:'system',content:sysPrompt()},{role:'user',content:msg}]});
+      var r=await _gc.chat.completions.create({model:'llama-3.3-70b-versatile',temperature:1.0,max_tokens:160,messages:[{role:'system',content:sys||sysPrompt()},{role:'user',content:msg}]});
       return r.choices[0].message.content.trim();
     }catch(e){lastErr=e;console.log('Groq attempt '+(_ai+1)+' failed:',e.message);}
   }
   throw lastErr||new Error('All Groq keys failed');
 }
-async function smartAsk(msg){var r=await ask(msg);if(lastReplies.includes(r))r=await ask(msg+' Give a completely different response.');lastReplies.push(r);if(lastReplies.length>12)lastReplies.shift();return r;}
-var SIL_ANG=['Ask the $FWC community ONE short, fun question to get people talking. Not about price. Keep it casual, 1-2 lines.','Casually greet the group like a friendly community member and ask how everyones day is going. 1-2 lines, warm, no hype.','Say something genuinely warm about the $FWC community being active, and invite quiet members to say hi. 1-2 lines.','Ask an open, fun question about crypto or memes in general to spark chatter in the $FWC chat. 1-2 lines, no price talk.','Gently encourage the $FWC community to share the chart, post a meme, or invite a friend. Friendly, 1-2 lines, no hype words.','Share ONE genuine, conversational reason people like $FWC, no hype or moon talk, no price predictions. 1-2 lines.','Note that trading has been active for $FWC today in a calm, factual way (no specific numbers, no predictions) and ask what the community thinks. 1-2 lines.'];
+function chatSys(){return 'You are a friendly, casual member of the $FWC Telegram community. When asked to post something, output ONLY the exact message to send to the group - no quotes, no preamble, no explanation, no describing the community. Write like a real person texting: short, lowercase-ish, natural. Never use hype, moon, or price-prediction language. Never mention contract/renounced/LP. 1-2 lines max.';}
+async function smartAsk(msg,sys){var r=await ask(msg,sys);if(lastReplies.includes(r))r=await ask(msg+' Give a completely different response.',sys);lastReplies.push(r);if(lastReplies.length>12)lastReplies.shift();return r;}
+var SIL_ANG=['Write a casual message to post in the group RIGHT NOW to get people talking again. Ask one fun question (not about price). Speak AS a community member talking to the group, do not describe the community. Example tone: "ok real question whats everyones fav meme coin moment this year?" 1-2 lines.','Write a short friendly greeting to post in the group right now, like "gm everyone hows the day going so far?". Speak directly to the group, not about it. 1-2 lines, no hype.','Post a message that invites quiet lurkers to say hi, like "i know theres a bunch of you lurking lol drop a gm". Speak to the group directly. 1-2 lines.','Post one fun open question about crypto or memes to spark chatter, like "whats the first coin you ever aped into?". Speak to the group. 1-2 lines, no price talk.','Post a friendly nudge for people to share a meme or the chart, like "lets see those memes, post em below". Speak to the group directly. 1-2 lines, no hype words.','Post one genuine conversational line about why people vibe with $FWC, spoken casually to the group, no hype/moon/price-prediction. 1-2 lines.','Post a calm casual line noting the chat has been a bit quiet and asking what everyone is up to, like "bit quiet in here, what is everyone up to today?". Speak to the group. 1-2 lines.'];
 var silIdx=0;
 var SIL_ORDER=[0,1,2,3,4,0,1,5,2,3,6,4];
 var silOrderIdx=0;
@@ -71,8 +72,9 @@ async function fireSilence(){if(!groupChatId)return resetSil();
   try{
     var pick=SIL_ORDER[silOrderIdx%SIL_ORDER.length];silOrderIdx++;
     var p=SIL_ANG[pick];
-    var cap=await smartAsk(p);
+    var cap=await smartAsk(p,chatSys());
     if(cap&&cap!=='IGNORE'){
+      if(silImgId){try{await bot.telegram.deleteMessage(groupChatId,silImgId);}catch(_){}silImgId=null;}
       var silM;
       if(IMG_BUF){try{silM=await bot.telegram.sendPhoto(groupChatId,{source:IMG_BUF},{caption:cap,parse_mode:'HTML'});}catch(_){}}
       if(!silM)silM=await bot.telegram.sendMessage(groupChatId,cap,{parse_mode:'HTML'});
@@ -195,7 +197,12 @@ bot.on('message',async function(ctx){
   if(isPrivate){try{var gr=await smartAsk(chatHistory.join('\n'));if(gr&&gr!=='IGNORE')return ctx.reply(gr);}catch(_){}return;}
   if(RESPONSE_MODE==='focused'){if(text.indexOf('?')===-1)return;try{var gr2=await smartAsk(chatHistory.join('\n'));if(gr2&&gr2!=='IGNORE')return ctx.reply(gr2);}catch(_){}return;}
   var tkLow=TICKER.toLowerCase().replace('$','');
-  if(text.indexOf('?')!==-1||lower2.includes(tkLow)){try{var gr3=await smartAsk(chatHistory.join('\n'));if(gr3&&gr3!=='IGNORE')return ctx.reply(gr3);}catch(_){}}
+  var botUser=(ctx.botInfo&&ctx.botInfo.username||'').toLowerCase();
+  var repliedToBot=msg.reply_to_message&&msg.reply_to_message.from&&msg.reply_to_message.from.username&&msg.reply_to_message.from.username.toLowerCase()===botUser;
+  var mentionsBot=botUser&&lower2.indexOf('@'+botUser)!==-1;
+  var addressed=repliedToBot||mentionsBot;
+  var isQuestionAboutToken=text.indexOf('?')!==-1&&lower2.includes(tkLow);
+  if(addressed||isQuestionAboutToken){try{var gr3=await smartAsk(chatHistory.join('\n'));if(gr3&&gr3!=='IGNORE')return ctx.reply(gr3);}catch(_){}}
 });
 app.post('/webhook',function(req,res){bot.handleUpdate(req.body,res);});
 app.get('/',function(req,res){res.end('OK');});
